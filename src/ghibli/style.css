@@ -1,0 +1,138 @@
+:root {
+  color-scheme: dark;
+  --gold: #ffe2a8;
+  --cream: #fffaf0;
+  --ink: #233a5c;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #3a5f9e;
+  color: var(--cream);
+  font-family: 'Fraunces Variable', Georgia, serif;
+  font-variation-settings: 'SOFT' 100, 'WONK' 1;
+}
+
+#app canvas {
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+
+body.grabbing #app canvas {
+  cursor: grabbing;
+}
+
+.title {
+  position: fixed;
+  top: clamp(14px, 3vh, 32px);
+  left: clamp(16px, 3vw, 40px);
+  pointer-events: none;
+  text-shadow: 0 2px 0 rgba(35, 58, 92, 0.35), 0 4px 22px rgba(35, 58, 92, 0.45);
+}
+
+.title h1 {
+  margin: 0;
+  font-weight: 650;
+  font-size: clamp(26px, 3.8vw, 52px);
+  letter-spacing: 0.01em;
+  color: var(--cream);
+}
+
+.title p {
+  margin: 0.3em 0 0;
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(15px, 1.7vw, 22px);
+  color: var(--gold);
+}
+
+.versions {
+  margin-top: 0.6em;
+  pointer-events: auto;
+  font-size: 15px;
+}
+
+.versions a {
+  color: inherit;
+  opacity: 0.85;
+  text-underline-offset: 3px;
+}
+
+.hint {
+  position: fixed;
+  left: 50%;
+  bottom: clamp(14px, 3.5vh, 34px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 8px 8px 18px;
+  border: 2px solid rgba(35, 58, 92, 0.55);
+  border-radius: 999px;
+  background: rgba(255, 248, 236, 0.82);
+  backdrop-filter: blur(8px);
+  font-size: 14px;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+.hint button {
+  font: inherit;
+  font-size: 15px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: #e8604c;
+  border: 2px solid #233a5c;
+  color: #fffaf0;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+
+.hint button:hover {
+  transform: scale(1.05);
+}
+
+.hint.nudge button {
+  animation: nudge 1.6s ease-in-out infinite;
+}
+
+@keyframes nudge {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  10%,
+  30% {
+    transform: rotate(-6deg);
+  }
+  20%,
+  40% {
+    transform: rotate(6deg);
+  }
+  50% {
+    transform: rotate(0);
+  }
+}
+
+body.preview .hint {
+  display: none;
+}
+
+@media (max-width: 520px) {
+  .hint .words {
+    display: none;
+  }
+  .hint {
+    padding: 6px;
+  }
+}

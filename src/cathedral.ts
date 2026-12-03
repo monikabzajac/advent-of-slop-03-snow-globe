@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { mesh, SNOW, std } from './parts';
 import { rng } from './textures';
 
-function cnv(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
+export function cnv(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const cv = document.createElement('canvas');
   cv.width = w;
   cv.height = h;
@@ -13,14 +13,14 @@ function cnv(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D
   if (c === null) throw new Error('No 2D canvas');
   return [cv, c];
 }
-function tx(cv: HTMLCanvasElement): THREE.CanvasTexture {
+export function tx(cv: HTMLCanvasElement): THREE.CanvasTexture {
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
   return t;
 }
 
-function bricks(c: CanvasRenderingContext2D, w: number, h: number, seed: number, bh = 5): void {
+export function bricks(c: CanvasRenderingContext2D, w: number, h: number, seed: number, bh = 5): void {
   const r = rng(seed);
   c.fillStyle = '#6e2f22';
   c.fillRect(0, 0, w, h);
@@ -35,7 +35,7 @@ function bricks(c: CanvasRenderingContext2D, w: number, h: number, seed: number,
   }
 }
 
-function pointed(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void {
+export function pointed(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void {
   c.beginPath();
   c.moveTo(x, y + h);
   c.lineTo(x, y + w * 0.55);
@@ -46,7 +46,7 @@ function pointed(c: CanvasRenderingContext2D, x: number, y: number, w: number, h
 }
 
 /** Recessed blind niche: darker inside, a lit edge on one side, a shadow on the other. */
-function niche(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, slit: boolean): void {
+export function niche(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, slit: boolean): void {
   c.save();
   pointed(c, x, y, w, h);
   c.fillStyle = 'rgba(40,12,6,0.34)';
@@ -62,7 +62,7 @@ function niche(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: 
   }
 }
 
-function frieze(c: CanvasRenderingContext2D, w: number, y: number): void {
+export function frieze(c: CanvasRenderingContext2D, w: number, y: number): void {
   c.fillStyle = '#b76a4a';
   c.fillRect(0, y, w, 6);
   c.fillStyle = 'rgba(30,10,5,0.35)';
@@ -138,7 +138,7 @@ function towerFace(portal: boolean, seed: number): THREE.CanvasTexture {
   return tx(cv);
 }
 
-function clockFace(): THREE.CanvasTexture {
+export function clockFace(): THREE.CanvasTexture {
   const S = 256;
   const [cv, c] = cnv(S, S);
   bricks(c, S, S, 77, 6);
@@ -176,7 +176,7 @@ function clockFace(): THREE.CanvasTexture {
   return tx(cv);
 }
 
-function slate(): THREE.CanvasTexture {
+export function slate(): THREE.CanvasTexture {
   const [cv, c] = cnv(256, 256);
   const r = rng(9);
   c.fillStyle = '#41464f';
@@ -200,7 +200,7 @@ function slate(): THREE.CanvasTexture {
 }
 
 /** Red clay tiles, with snow lying on the upper part of the slope (top of the canvas is the ridge). */
-function tiles(seed: number): THREE.CanvasTexture {
+export function tiles(seed: number): THREE.CanvasTexture {
   const W = 512;
   const H = 256;
   const [cv, c] = cnv(W, H);
@@ -238,7 +238,7 @@ function tiles(seed: number): THREE.CanvasTexture {
   return tx(cv);
 }
 
-function naveWall(L: number, h: number): { map: THREE.CanvasTexture; emissive: THREE.CanvasTexture } {
+export function naveWall(L: number, h: number): { map: THREE.CanvasTexture; emissive: THREE.CanvasTexture } {
   const W = 1024;
   const H = Math.round((W * h) / L);
   const [cv, c] = cnv(W, H);
@@ -289,7 +289,7 @@ function naveWall(L: number, h: number): { map: THREE.CanvasTexture; emissive: T
 }
 
 /** Two roof slopes along x (ridge along x), plain gable triangles at the ends. */
-function longRoof(L: number, span: number, rh: number, map: THREE.Texture, gableColor: string): THREE.Group {
+export function longRoof(L: number, span: number, rh: number, map: THREE.Texture, gableColor: string): THREE.Group {
   const g = new THREE.Group();
   const ov = 0.008;
   const run = span / 2 + ov;
@@ -320,7 +320,7 @@ function longRoof(L: number, span: number, rh: number, map: THREE.Texture, gable
   return g;
 }
 
-const BELL: [number, number][] = [
+export const BELL: [number, number][] = [
   [0, 0],
   [0.034, 0],
   [0.036, 0.004],

@@ -21,7 +21,7 @@ export function buildGlass(): THREE.Mesh {
   return glass;
 }
 
-export function buildBase(): THREE.Group {
+export function buildBase(opts: { wood?: THREE.Texture; plaque?: THREE.Texture; brass?: string } = {}): THREE.Group {
   const g = new THREE.Group();
   const profile = [
     [0.0, -1.1],
@@ -40,8 +40,8 @@ export function buildBase(): THREE.Group {
     [0.86, -0.6],
     [0.0, -0.6],
   ].map(([r, y]) => new THREE.Vector2(r!, y!));
-  const wood = woodTexture();
-  wood.repeat.set(2, 1);
+  const wood = opts.wood ?? woodTexture();
+  if (!opts.wood) wood.repeat.set(2, 1);
   const base = new THREE.Mesh(
     new THREE.LatheGeometry(profile, 160),
     new THREE.MeshPhysicalMaterial({
@@ -56,7 +56,7 @@ export function buildBase(): THREE.Group {
   base.receiveShadow = true;
   g.add(base);
 
-  const brass = new THREE.MeshStandardMaterial({ color: '#d9ab52', metalness: 1, roughness: 0.22, envMapIntensity: 1.3 });
+  const brass = new THREE.MeshStandardMaterial({ color: opts.brass ?? '#d9ab52', metalness: 1, roughness: 0.22, envMapIntensity: 1.3 });
   for (const [r, y, tube] of [
     [0.9, -0.505, 0.016],
     [1.005, -0.975, 0.01],
@@ -70,7 +70,7 @@ export function buildBase(): THREE.Group {
   const span = 1.35;
   const plaque = new THREE.Mesh(
     new THREE.CylinderGeometry(0.963, 0.963, 0.21, 64, 1, true, -span / 2, span),
-    new THREE.MeshStandardMaterial({ map: plaqueTexture(), metalness: 0.85, roughness: 0.3, envMapIntensity: 1.2 }),
+    new THREE.MeshStandardMaterial({ map: opts.plaque ?? plaqueTexture(), metalness: 0.85, roughness: 0.3, envMapIntensity: 1.2 }),
   );
   plaque.position.y = -0.76;
   g.add(plaque);

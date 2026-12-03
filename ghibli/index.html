@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Gorzów Wielkopolski — a painted snow globe</title>
+    <meta
+      name="description"
+      content="Gorzów Wielkopolski in a snow globe, painted like an old animated film: the granite-and-brick cathedral tower with its silver bell helmet, the viaduct and its white arch, the golden Dominanta, the Old Town Bridge over the frozen Warta, under a dusk sky with towering clouds. Drag it to shake the snow."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Gorzów Wielkopolski — a painted snow globe" />
+    <meta
+      property="og:description"
+      content="Gorzów under glass, painted like an old animated film, with towering clouds at dusk. Drag it to shake the snow."
+    />
+    <meta property="og:url" content="%VITE_SITE_URL%/ghibli/" />
+    <meta property="og:image" content="%VITE_SITE_URL%/preview-ghibli.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="module" src="../src/badge.ts"></script>
+    <script type="module" src="../src/ghibli/main.ts"></script>
+  </head>
+  <body>
+    <!-- day: the day of December this was made for, 1 to 24. name: the title of that day. -->
+    <advent-badge day="3" name="Snow globe"></advent-badge>
+    <main id="app"></main>
+    <header class="title">
+      <h1>Gorzów Wielkopolski</h1>
+      <p>a painted snow globe from the banks of the Warta</p>
+      <p class="versions"><a href="../">← the first, glossy version</a></p>
+    </header>
+    <div class="hint">
+      <span class="words">Drag the globe to shake it</span>
+      <button id="shake" type="button">Shake ❄</button>
+    </div>
+  </body>
+</html>

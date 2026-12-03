@@ -54,6 +54,18 @@ body.grabbing #app canvas {
   opacity: 0.85;
 }
 
+.versions {
+  margin-top: 0.6em;
+  pointer-events: auto;
+  font-size: 15px;
+}
+
+.versions a {
+  color: inherit;
+  opacity: 0.85;
+  text-underline-offset: 3px;
+}
+
 .hint {
   position: fixed;
   left: 50%;

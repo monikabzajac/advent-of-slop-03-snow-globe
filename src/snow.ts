@@ -80,15 +80,19 @@ export class Snow {
   private readonly material: THREE.ShaderMaterial;
   private energy = 0;
 
-  constructor() {
+  /** glitter: share of gold glitter; crystal: share (incl. glitter) of six-armed crystals; size: flake scale. */
+  constructor(opts: { glitter?: number; crystal?: number; size?: number } = {}) {
+    const gl = opts.glitter ?? 0.13;
+    const cr = opts.crystal ?? 0.45;
+    const sz = opts.size ?? 1;
     const size = new Float32Array(N);
     const seed = new Float32Array(N);
     for (let i = 0; i < N; i++) {
       const s = Math.random();
       const k = Math.random();
-      const kind = k < 0.13 ? 2 : k < 0.45 && s > 0.35 ? 1 : 0;
+      const kind = k < gl ? 2 : k < cr && s > 0.35 ? 1 : 0;
       this.kind[i] = kind;
-      size[i] = kind === 2 ? 0.006 + s * 0.006 : 0.007 + s * s * 0.016;
+      size[i] = (kind === 2 ? 0.006 + s * 0.006 : 0.007 + s * s * 0.016) * sz;
       this.drag[i] = (2.2 + (1 - s) * 2.6) * (kind === 2 ? 1.7 : 1);
       this.phase[i] = Math.random() * 100;
       seed[i] = Math.random();

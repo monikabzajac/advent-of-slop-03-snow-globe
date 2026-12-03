@@ -131,12 +131,6 @@ function snowman(): THREE.Group {
   g.add(brim);
   return g;
 }
-export interface City {
-  group: THREE.Group;
-  lights: THREE.PointLight[];
-  update(t: number, dt: number): void;
-}
-
 const TRAM_Z = -0.15;
 const BRIDGE_X = 0.06;
 
@@ -148,7 +142,7 @@ export interface City {
   update(t: number, dt: number): void;
 }
 
-export function buildCity(): City {
+export function buildCity(opts: { cathedral?: () => THREE.Group } = {}): City {
   const group = new THREE.Group();
   const r = rng(2026);
 
@@ -172,7 +166,7 @@ export function buildCity(): City {
   tr.position.set(0, GROUND_Y + 0.002, TRAM_Z);
   group.add(tr);
 
-  const cat = cathedral();
+  const cat = (opts.cathedral ?? cathedral)();
   at(cat, -0.24, -0.38);
   group.add(cat);
 

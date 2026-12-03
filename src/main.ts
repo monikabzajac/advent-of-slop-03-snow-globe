@@ -128,19 +128,7 @@ canvas.addEventListener('pointerdown', (e) => {
   document.body.classList.add('grabbing');
   touched();
 });
-// fairy dust follows the pointer across the glass
-const raycaster = new THREE.Raycaster();
-const ndc = new THREE.Vector2();
-const dustVel = new THREE.Vector3();
 canvas.addEventListener('pointermove', (e) => {
-  ndc.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
-  raycaster.setFromCamera(ndc, camera);
-  const hit = raycaster.intersectObject(glass, false)[0];
-  if (hit) {
-    const local = globe.worldToLocal(hit.point.clone()).multiplyScalar(0.94);
-    dustVel.copy(local).multiplyScalar(-0.08);
-    magic.emit(local, dragging ? 1 : 2, dustVel, 0.09, 1.4);
-  }
   if (!dragging) return;
   const s = 2.6 / window.innerHeight;
   target.set((e.clientX - dragStart.x) * s, -(e.clientY - dragStart.y) * s);

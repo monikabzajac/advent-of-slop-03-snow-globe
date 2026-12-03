@@ -1,4 +1,4 @@
-// Fairy dust: short-lived golden sparkles. They follow a finger or the mouse across the glass, burst out of the
+// Fairy dust: short-lived golden sparkles. They burst out of the
 // Dominanta's golden dome when the globe is shaken, and now and then drift up from it on their own.
 import * as THREE from 'three';
 
