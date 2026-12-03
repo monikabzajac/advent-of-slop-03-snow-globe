@@ -1,0 +1,123 @@
+:root {
+  color-scheme: dark;
+  --gold: #e8c46e;
+  --cream: #f6ecd6;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #07060b;
+  color: var(--cream);
+  font-family: Georgia, 'Times New Roman', serif;
+}
+
+#app canvas {
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+
+body.grabbing #app canvas {
+  cursor: grabbing;
+}
+
+.title {
+  position: fixed;
+  top: clamp(14px, 3vh, 32px);
+  left: clamp(16px, 3vw, 40px);
+  pointer-events: none;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.6);
+}
+
+.title h1 {
+  margin: 0;
+  font-weight: 400;
+  font-size: clamp(22px, 3.4vw, 44px);
+  letter-spacing: 0.04em;
+  color: var(--cream);
+}
+
+.title p {
+  margin: 0.3em 0 0;
+  font-style: italic;
+  font-size: clamp(13px, 1.4vw, 17px);
+  color: var(--gold);
+  opacity: 0.85;
+}
+
+.hint {
+  position: fixed;
+  left: 50%;
+  bottom: clamp(14px, 3.5vh, 34px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 8px 8px 18px;
+  border: 1px solid rgba(232, 196, 110, 0.35);
+  border-radius: 999px;
+  background: rgba(14, 10, 22, 0.55);
+  backdrop-filter: blur(8px);
+  font-size: 14px;
+  white-space: nowrap;
+  color: rgba(246, 236, 214, 0.85);
+}
+
+.hint button {
+  font: inherit;
+  font-size: 14px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #f0d48a, #c99a3e);
+  color: #3a2507;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+
+.hint button:hover {
+  transform: scale(1.05);
+}
+
+.hint.nudge button {
+  animation: nudge 1.6s ease-in-out infinite;
+}
+
+@keyframes nudge {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  10%,
+  30% {
+    transform: rotate(-6deg);
+  }
+  20%,
+  40% {
+    transform: rotate(6deg);
+  }
+  50% {
+    transform: rotate(0);
+  }
+}
+
+body.preview .hint {
+  display: none;
+}
+
+@media (max-width: 520px) {
+  .hint .words {
+    display: none;
+  }
+  .hint {
+    padding: 6px;
+  }
+}
