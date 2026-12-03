@@ -41,15 +41,15 @@ export function buildBase(): THREE.Group {
     [0.0, -0.6],
   ].map(([r, y]) => new THREE.Vector2(r!, y!));
   const wood = woodTexture();
-  wood.repeat.set(3, 1);
+  wood.repeat.set(2, 1);
   const base = new THREE.Mesh(
     new THREE.LatheGeometry(profile, 160),
     new THREE.MeshPhysicalMaterial({
       map: wood,
-      roughness: 0.38,
-      clearcoat: 0.9,
-      clearcoatRoughness: 0.18,
-      envMapIntensity: 0.9,
+      roughness: 0.42,
+      clearcoat: 1,
+      clearcoatRoughness: 0.08,
+      envMapIntensity: 1.1,
     }),
   );
   base.castShadow = true;
@@ -67,9 +67,9 @@ export function buildBase(): THREE.Group {
     g.add(ring);
   }
 
-  const span = 1.25;
+  const span = 1.35;
   const plaque = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.963, 0.963, 0.2, 64, 1, true, -span / 2, span),
+    new THREE.CylinderGeometry(0.963, 0.963, 0.21, 64, 1, true, -span / 2, span),
     new THREE.MeshStandardMaterial({ map: plaqueTexture(), metalness: 0.85, roughness: 0.3, envMapIntensity: 1.2 }),
   );
   plaque.position.y = -0.76;

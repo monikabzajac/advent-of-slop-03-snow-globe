@@ -284,65 +284,118 @@ export function flagTexture(): THREE.CanvasTexture {
   return toTexture(cv);
 }
 
+/** Dark wenge: near-black brown with fine, dense, straight grain and a few lighter streaks. */
 export function woodTexture(): THREE.CanvasTexture {
-  const [cv, c] = canvas(1024, 512);
+  const W = 2048;
+  const H = 512;
+  const [cv, c] = canvas(W, H);
   const r = rng(7);
-  const g = c.createLinearGradient(0, 0, 0, 512);
-  g.addColorStop(0, '#4a2a17');
-  g.addColorStop(0.5, '#5b331b');
-  g.addColorStop(1, '#3a2012');
+  const g = c.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#2a1810');
+  g.addColorStop(0.5, '#331e14');
+  g.addColorStop(1, '#24150d');
   c.fillStyle = g;
-  c.fillRect(0, 0, 1024, 512);
-  for (let i = 0; i < 260; i++) {
-    const y0 = r() * 512;
-    const amp = 2 + r() * 6;
-    const fr = 0.004 + r() * 0.01;
-    c.strokeStyle = r() < 0.5 ? `rgba(20,8,2,${0.12 + r() * 0.2})` : `rgba(140,85,45,${0.08 + r() * 0.12})`;
-    c.lineWidth = 0.6 + r() * 1.8;
+  c.fillRect(0, 0, W, H);
+  for (let i = 0; i < 900; i++) {
+    const y0 = r() * H;
+    const amp = 0.6 + r() * 2.4;
+    const fr = 0.002 + r() * 0.006;
+    const light = r() < 0.35;
+    c.strokeStyle = light ? `rgba(150,98,62,${0.08 + r() * 0.16})` : `rgba(8,3,1,${0.15 + r() * 0.3})`;
+    c.lineWidth = light ? 0.5 + r() * 1.4 : 0.4 + r() * 1.1;
     c.beginPath();
-    for (let x = 0; x <= 1024; x += 16) {
-      const y = y0 + Math.sin(x * fr + i) * amp + Math.sin(x * fr * 3.1) * amp * 0.3;
+    for (let x = 0; x <= W; x += 24) {
+      const y = y0 + Math.sin(x * fr + i * 1.7) * amp;
       if (x === 0) c.moveTo(x, y);
       else c.lineTo(x, y);
     }
     c.stroke();
+  }
+  // golden pores
+  for (let i = 0; i < 2500; i++) {
+    c.fillStyle = `rgba(190,140,80,${0.05 + r() * 0.1})`;
+    c.fillRect(r() * W, r() * H, 2 + r() * 6, 0.8);
   }
   const t = toTexture(cv);
   t.wrapS = THREE.RepeatWrapping;
   return t;
 }
 
+/** The brass plaque: engraved capitals, an italic line, and a little ornament. Repaints once the fonts load. */
 export function plaqueTexture(): THREE.CanvasTexture {
-  const W = 1400;
-  const H = 300;
+  const W = 1600;
+  const H = 340;
   const [cv, c] = canvas(W, H);
-  const g = c.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#f3d98f');
-  g.addColorStop(0.45, '#c9993f');
-  g.addColorStop(0.55, '#b9862f');
-  g.addColorStop(1, '#e7c66f');
-  c.fillStyle = g;
-  c.fillRect(0, 0, W, H);
-  // brushed lines
-  const r = rng(3);
-  for (let i = 0; i < 400; i++) {
-    c.fillStyle = `rgba(255,255,255,${r() * 0.08})`;
-    c.fillRect(0, r() * H, W, 1);
-  }
-  c.strokeStyle = '#6b4a14';
-  c.lineWidth = 6;
-  c.strokeRect(22, 22, W - 44, H - 44);
-  c.lineWidth = 2;
-  c.strokeRect(36, 36, W - 72, H - 72);
-  c.textAlign = 'center';
-  c.fillStyle = '#4a300a';
-  c.shadowColor = 'rgba(255,240,200,0.7)';
-  c.shadowOffsetY = 2;
-  c.font = '600 96px Georgia, "Times New Roman", serif';
-  c.fillText('GORZÓW WIELKOPOLSKI', W / 2, 158);
-  c.font = 'italic 50px Georgia, "Times New Roman", serif';
-  c.fillText('❄  pozdrowienia znad Warty  ❄', W / 2, 232);
-  return toTexture(cv);
+  const t = toTexture(cv);
+  const engrave = (text: string, x: number, y: number): void => {
+    c.fillStyle = 'rgba(255,246,214,0.85)';
+    c.fillText(text, x, y + 2.5);
+    c.fillStyle = 'rgba(60,36,6,0.9)';
+    c.fillText(text, x, y - 1.5);
+    c.fillStyle = '#5a3a0c';
+    c.fillText(text, x, y);
+  };
+  const paint = (): void => {
+    const g = c.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#f6e2a0');
+    g.addColorStop(0.42, '#cfa24a');
+    g.addColorStop(0.58, '#be8f36');
+    g.addColorStop(1, '#ecd085');
+    c.fillStyle = g;
+    c.fillRect(0, 0, W, H);
+    const r = rng(3);
+    for (let i = 0; i < 500; i++) {
+      c.fillStyle = `rgba(255,255,255,${r() * 0.07})`;
+      c.fillRect(0, r() * H, W, 1);
+    }
+    // double border with rounded corners
+    c.strokeStyle = '#7a5216';
+    c.lineWidth = 5;
+    c.beginPath();
+    c.roundRect(24, 24, W - 48, H - 48, 26);
+    c.stroke();
+    c.lineWidth = 1.5;
+    c.beginPath();
+    c.roundRect(38, 38, W - 76, H - 76, 18);
+    c.stroke();
+    c.textAlign = 'center';
+    c.textBaseline = 'alphabetic';
+    c.font = '600 104px Cinzel, Georgia, serif';
+    engrave('GORZÓW WIELKOPOLSKI', W / 2, 178);
+    c.font = 'italic 500 62px "Cormorant Garamond", Georgia, serif';
+    engrave('pozdrowienia znad Warty', W / 2, 262);
+    // ornaments either side of the italic line
+    for (const sx of [-1, 1]) {
+      const x = W / 2 + sx * 380;
+      c.strokeStyle = '#6a4512';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(x - 70, 244);
+      c.lineTo(x + 70, 244);
+      c.stroke();
+      c.save();
+      c.translate(x + sx * 86, 244);
+      for (let k = 0; k < 6; k++) {
+        c.rotate(Math.PI / 3);
+        c.beginPath();
+        c.moveTo(0, 0);
+        c.lineTo(0, 13);
+        c.moveTo(0, 8);
+        c.lineTo(4, 12);
+        c.moveTo(0, 8);
+        c.lineTo(-4, 12);
+        c.stroke();
+      }
+      c.restore();
+    }
+    t.needsUpdate = true;
+  };
+  paint();
+  void Promise.all([
+    document.fonts.load('600 104px Cinzel', 'GORZÓW'),
+    document.fonts.load('italic 500 62px "Cormorant Garamond"', 'pozdrowienia'),
+  ]).then(paint);
+  return t;
 }
 
 /**

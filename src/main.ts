@@ -1,3 +1,6 @@
+import '@fontsource/cinzel/600.css';
+import '@fontsource/cormorant-garamond/500.css';
+import '@fontsource/cormorant-garamond/500-italic.css';
 import './style.css';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -7,6 +10,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildCity } from './city';
 import { buildBase, buildGlass } from './globe';
+import { Magic } from './magic';
 import { Snow } from './snow';
 import { buildTerrain } from './terrain';
 import { backgroundTexture } from './textures';
@@ -64,7 +68,10 @@ globe.add(city.group);
 if (import.meta.env.DEV) Object.assign(window, { __scene: scene, __city: city, __globe: globe });
 const snow = new Snow();
 globe.add(snow.points);
-globe.add(buildGlass());
+const magic = new Magic();
+globe.add(magic.points);
+const glass = buildGlass();
+globe.add(glass);
 
 // --- post -----------------------------------------------------------------------------------------------
 const composer = new EffectComposer(renderer);
@@ -87,6 +94,7 @@ function resize(): void {
   bg.offset.set((1 - bg.repeat.x) / 2, (1 - bg.repeat.y) / 2);
   const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   snow.setScale((h * renderer.getPixelRatio()) / (2 * tan));
+  magic.setScale((h * renderer.getPixelRatio()) / (2 * tan));
 }
 window.addEventListener('resize', resize);
 resize();
@@ -120,7 +128,19 @@ canvas.addEventListener('pointerdown', (e) => {
   document.body.classList.add('grabbing');
   touched();
 });
+// fairy dust follows the pointer across the glass
+const raycaster = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+const dustVel = new THREE.Vector3();
 canvas.addEventListener('pointermove', (e) => {
+  ndc.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  const hit = raycaster.intersectObject(glass, false)[0];
+  if (hit) {
+    const local = globe.worldToLocal(hit.point.clone()).multiplyScalar(0.94);
+    dustVel.copy(local).multiplyScalar(-0.08);
+    magic.emit(local, dragging ? 1 : 2, dustVel, 0.09, 1.4);
+  }
   if (!dragging) return;
   const s = 2.6 / window.innerHeight;
   target.set((e.clientX - dragStart.x) * s, -(e.clientY - dragStart.y) * s);
@@ -172,6 +192,15 @@ window.addEventListener('keydown', (e) => {
 // --- loop -----------------------------------------------------------------------------------------------
 const clock = new THREE.Clock();
 let t = 0;
+let sinceBurst = 0;
+let sinceAmbient = 0;
+const domePos = new THREE.Vector3();
+const up = new THREE.Vector3();
+const domeAt = (): void => {
+  city.dome.getWorldPosition(domePos);
+  globe.worldToLocal(domePos);
+  domePos.y += 0.03;
+};
 
 function step(dt: number): void {
   t += dt;
@@ -200,6 +229,20 @@ function step(dt: number): void {
 
   snow.update(dt, t, acc);
   city.update(t, dt);
+
+  // the Dominanta's golden dome: a puff of fairy dust now and then, a burst when the globe is shaken
+  sinceBurst += dt;
+  sinceAmbient += dt;
+  if (acc.length() > 18 && sinceBurst > 0.25) {
+    sinceBurst = 0;
+    domeAt();
+    magic.emit(domePos, 26, up.set(0, 0.32, 0), 0.55, 2.2);
+  } else if (sinceAmbient > 2.6) {
+    sinceAmbient = 0;
+    domeAt();
+    magic.emit(domePos, 5, up.set(0, 0.12, 0), 0.08, 3.2);
+  }
+  magic.update(dt, t);
 }
 
 function frame(): void {
@@ -212,7 +255,7 @@ function frame(): void {
   const yaw = Math.sin(t * 0.09) * 0.42;
   const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   const dist = Math.max(1.45 / tan, 1.22 / (tan * camera.aspect)) * (close ? 0.42 : 1);
-  camera.position.set(Math.sin(yaw) * dist, 0.75 + Math.sin(t * 0.07) * 0.08, Math.cos(yaw) * dist);
+  camera.position.set(Math.sin(yaw) * dist, 0.95 + Math.sin(t * 0.07) * 0.08, Math.cos(yaw) * dist);
   camera.lookAt(0, close ? -0.35 : -0.02, 0);
 
   if (!preview && performance.now() - lastInteraction > 25000 && snow.airborne < 0.05) hint?.classList.add('nudge');

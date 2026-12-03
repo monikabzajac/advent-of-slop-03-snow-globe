@@ -1,9 +1,9 @@
-// The buildings that make it Gorzów, modelled after the real ones and wrapped in illustrations of them:
-// the cathedral tower with its octagonal clock stage and copper onion dome, the arched railway viaduct along
-// the Warta, the half-timbered Spichlerz, the red Old Town Bridge, the round glass Philharmonic.
+// The places that make it Gorzów, after photos of the real ones: the cream arched railway viaduct with its white
+// steel arch over the road from the Old Town Bridge, the Dominanta on the roundabout across the river, the
+// half-timbered Spichlerz, the barge moored at the boulevard, the green tram.
 import * as THREE from 'three';
-import { gableRoof, lamp, mesh, painted, SNOW, std } from './parts';
-import { GROUND_Y, riverZ } from './terrain';
+import { lamp, mesh, painted, pine, SNOW, std } from './parts';
+import { GROUND_Y, RIVER_W, riverZ } from './terrain';
 import { tramTexture } from './textures';
 
 const loader = new THREE.TextureLoader();
@@ -17,171 +17,232 @@ function tex(name: string, rx = 1, ry = 1): THREE.Texture {
   return t;
 }
 
-const copper = (): THREE.MeshStandardMaterial => std('#5f8170', { metalness: 0.35, roughness: 0.5 });
-const gold = (): THREE.MeshStandardMaterial => std('#e3b450', { metalness: 1, roughness: 0.25 });
-
-function lathe(points: [number, number][], mat: THREE.Material, segments = 28): THREE.Mesh {
-  return mesh(new THREE.LatheGeometry(points.map(([r, y]) => new THREE.Vector2(r, y)), segments), mat);
+function cnv(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
+  const cv = document.createElement('canvas');
+  cv.width = w;
+  cv.height = h;
+  const c = cv.getContext('2d');
+  if (c === null) throw new Error('No 2D canvas');
+  return [cv, c];
+}
+function ctex(cv: HTMLCanvasElement, srgb = true): THREE.CanvasTexture {
+  const t = new THREE.CanvasTexture(cv);
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  t.wrapS = THREE.RepeatWrapping;
+  return t;
 }
 
-const ONION: [number, number][] = [
-  [0.0, 0],
-  [0.052, 0],
-  [0.058, 0.012],
-  [0.057, 0.026],
-  [0.048, 0.04],
-  [0.034, 0.05],
-  [0.02, 0.056],
-  [0.011, 0.061],
-  [0.0, 0.062],
-];
+// ---- viaduct ---------------------------------------------------------------------------------------------
+const ARCH = 0.06; // spacing of the arches
+const VH = 0.092; // height to the top of the railing
+const VD = 0.07; // depth
+const PARAPET = 40 / 360; // share of the texture height above the deck: the railing
 
-/** Katedra Wniebowzięcia NMP: origin at the foot of the tower; the nave runs east (+x). */
-export function cathedral(): THREE.Group {
-  const g = new THREE.Group();
-  const W = 0.15;
-  const H = 0.25;
-  const bodyMat = new THREE.MeshStandardMaterial({ map: tex('tower-body.jpg'), roughness: 0.85 });
-  const brick = std('#8e3f2c');
-  const tower = mesh(new THREE.BoxGeometry(W, H, W), [bodyMat, bodyMat, brick, brick, bodyMat, bodyMat]);
-  tower.position.y = H / 2;
-  g.add(tower);
-
-  // copper hip roof from the square tower to the octagon, with snow along its eaves
-  const cu = copper();
-  const skirt = mesh(new THREE.CylinderGeometry(0.05, (W / 2) * Math.SQRT2 + 0.006, 0.04, 4, 1), cu);
-  skirt.rotation.y = Math.PI / 4;
-  skirt.position.y = H + 0.02;
-  g.add(skirt);
-  const eave = mesh(new THREE.CylinderGeometry((W / 2) * Math.SQRT2 - 0.012, (W / 2) * Math.SQRT2 + 0.009, 0.01, 4, 1), SNOW);
-  eave.rotation.y = Math.PI / 4;
-  eave.position.y = H + 0.005;
-  g.add(eave);
-
-  // octagonal clock stage
-  const octTex = tex('tower-octagon.jpg', 4, 1);
-  octTex.offset.x = 0.75;
-  const oct = mesh(
-    new THREE.CylinderGeometry(0.05, 0.05, 0.07, 8, 1, true),
-    new THREE.MeshStandardMaterial({ map: octTex, roughness: 0.85 }),
-  );
-  oct.rotation.y = Math.PI / 8;
-  oct.position.y = H + 0.058;
-  g.add(oct);
-  const cornice = mesh(new THREE.CylinderGeometry(0.055, 0.053, 0.006, 8), brick);
-  cornice.rotation.y = Math.PI / 8;
-  cornice.position.y = H + 0.094;
-  g.add(cornice);
-
-  // copper onion dome, with snow on its shoulders
-  const domeY = H + 0.097;
-  const dome = lathe(ONION, cu);
-  dome.position.y = domeY;
-  g.add(dome);
-  const shoulder = lathe(
-    [
-      [0.0585, 0.03],
-      [0.0505, 0.0405],
-      [0.04, 0.0485],
-    ],
-    SNOW,
-  );
-  (shoulder.material as THREE.Material).side = THREE.DoubleSide;
-  shoulder.position.y = domeY;
-  g.add(shoulder);
-
-  // open lantern with a bell, a small onion, ball and cross
-  const lanY = domeY + 0.058;
-  const floor = mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.004, 12), cu);
-  floor.position.y = lanY;
-  g.add(floor);
-  const post = new THREE.CylinderGeometry(0.0018, 0.0018, 0.026, 5);
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2;
-    const p = mesh(post, cu);
-    p.position.set(Math.cos(a) * 0.016, lanY + 0.015, Math.sin(a) * 0.016);
-    g.add(p);
+/** Three arches of cream plaster: two glazed shopfronts, lit, and one open. Transparent where open. */
+function viaductTile(): { map: THREE.CanvasTexture; emissive: THREE.CanvasTexture } {
+  const W = 720;
+  const H = 360;
+  const [cv, c] = cnv(W, H);
+  const [ev, e] = cnv(W, H);
+  e.fillStyle = '#000';
+  e.fillRect(0, 0, W, H);
+  // body
+  c.fillStyle = '#e9dfc6';
+  c.fillRect(0, 40, W, H - 40);
+  for (let i = 0; i < 1400; i++) {
+    c.fillStyle = `rgba(${Math.random() < 0.5 ? '120,100,70' : '255,255,255'},${0.04 + Math.random() * 0.05})`;
+    c.fillRect(Math.random() * W, 40 + Math.random() * (H - 40), 2, 2);
   }
-  const bell = mesh(new THREE.SphereGeometry(0.0065, 10, 8), gold());
-  bell.position.y = lanY + 0.013;
-  g.add(bell);
-  const cap = lathe(ONION.map(([r, y]) => [r * 0.42, y * 0.55]), cu);
-  cap.position.y = lanY + 0.028;
-  g.add(cap);
-  const ball = mesh(new THREE.SphereGeometry(0.004, 8, 6), gold());
-  ball.position.y = lanY + 0.064;
-  g.add(ball);
-  const crossV = mesh(new THREE.BoxGeometry(0.002, 0.024, 0.002), gold());
-  crossV.position.y = lanY + 0.078;
-  const crossH = mesh(new THREE.BoxGeometry(0.012, 0.002, 0.002), gold());
-  crossH.position.y = lanY + 0.082;
-  g.add(crossV, crossH);
-
-  // the nave: brick, tall pointed windows, a steep red roof; an apse at the east end
-  const L = 0.27;
-  const NH = 0.13;
-  const D = 0.14;
-  const navMat = painted({ w: L, h: NH, wall: '#97402d', floors: 1, cols: 5, lit: 1, seed: 21, brick: true, gothic: true, stained: true });
-  const nave = mesh(new THREE.BoxGeometry(L, NH, D), navMat);
-  nave.position.set(W / 2 + L / 2, NH / 2, 0);
-  g.add(nave);
-  const roof = gableRoof(D, L, 0.11, '#a0442b');
-  roof.rotation.y = Math.PI / 2;
-  roof.position.set(W / 2 + L / 2, NH, 0);
-  g.add(roof);
-  const apse = mesh(new THREE.CylinderGeometry(0.062, 0.062, NH * 0.92, 7, 1, false, 0, Math.PI), navMat);
-  apse.position.set(W / 2 + L, NH * 0.46, 0);
-  g.add(apse);
-  const apseRoof = mesh(new THREE.ConeGeometry(0.064, 0.08, 7, 1, false, 0, Math.PI), std('#a0442b', { roughness: 0.7 }));
-  apseRoof.position.set(W / 2 + L, NH * 0.92 + 0.04, 0);
-  g.add(apseRoof);
-  g.scale.setScalar(1.12);
-  return g;
+  // cornice and snow on it
+  c.fillStyle = '#d8ccb0';
+  c.fillRect(0, 40, W, 18);
+  c.fillStyle = 'rgba(90,70,40,0.35)';
+  c.fillRect(0, 58, W, 3);
+  c.fillStyle = '#f6f9ff';
+  c.fillRect(0, 37, W, 6);
+  // railing
+  c.fillStyle = '#3a3f47';
+  c.fillRect(0, 4, W, 4);
+  c.fillRect(0, 30, W, 3);
+  for (let x = 6; x < W; x += 24) c.fillRect(x, 4, 3, 34);
+  for (let i = 0; i < 3; i++) {
+    const cx = i * 240 + 120;
+    const r = 84;
+    const top = 112;
+    const path = (ctx: CanvasRenderingContext2D, inset = 0): void => {
+      ctx.beginPath();
+      ctx.moveTo(cx - r + inset, H);
+      ctx.lineTo(cx - r + inset, top + r);
+      ctx.arc(cx, top + r, r - inset, Math.PI, 0);
+      ctx.lineTo(cx + r - inset, H);
+      ctx.closePath();
+    };
+    // arch rim
+    c.fillStyle = '#d3c5a5';
+    c.beginPath();
+    c.arc(cx, top + r, r + 12, Math.PI, 0);
+    c.lineTo(cx + r, top + r);
+    c.arc(cx, top + r, r, 0, Math.PI, true);
+    c.fill();
+    // pier shading
+    c.fillStyle = 'rgba(120,100,70,0.12)';
+    c.fillRect(cx + r + 6, 70, 18, H - 70);
+    if (i === 2) {
+      c.save();
+      path(c);
+      c.globalCompositeOperation = 'destination-out';
+      c.fill();
+      c.restore();
+      continue;
+    }
+    for (const ctx of [c, e]) {
+      const g = ctx.createLinearGradient(0, top, 0, H);
+      g.addColorStop(0, '#ffd28a');
+      g.addColorStop(1, '#e8893a');
+      ctx.fillStyle = ctx === c ? g : g;
+      path(ctx, 6);
+      ctx.fill();
+      ctx.strokeStyle = '#2b2a2c';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(cx, top + 10);
+      ctx.lineTo(cx, H);
+      ctx.moveTo(cx - r + 6, top + r + 20);
+      ctx.lineTo(cx + r - 6, top + r + 20);
+      for (const m of [-0.5, 0.5]) {
+        ctx.moveTo(cx + m * r, top + r * 0.25);
+        ctx.lineTo(cx + m * r, H);
+      }
+      ctx.stroke();
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.arc(cx, top + r, r - 6, Math.PI, 0);
+      ctx.stroke();
+    }
+    // a café sign and snow on the sill
+    c.fillStyle = '#f6f9ff';
+    c.fillRect(cx - r - 6, H - 6, 2 * r + 12, 6);
+  }
+  // parapet gaps between railing bars are open
+  c.save();
+  c.globalCompositeOperation = 'destination-out';
+  for (let x = 9; x < W; x += 24) {
+    c.fillRect(x, 8, 21, 22);
+  }
+  c.fillRect(0, 0, W, 4);
+  c.fillRect(0, 33, W, 4);
+  c.restore();
+  return { map: ctex(cv), emissive: ctex(ev) };
 }
 
 export interface Viaduct {
   group: THREE.Group;
   train: THREE.Group;
+  lights: THREE.MeshStandardMaterial[];
 }
 
-/** The railway viaduct: brick arches with cafés in some of them, a train on top. Runs along x. */
-export function viaduct(): Viaduct {
+/** The viaduct along x from x0 to x1 with a gap for the road at [g0, g1], front face at z = 0. */
+export function viaduct(x0: number, x1: number, g0: number, g1: number): Viaduct {
   const group = new THREE.Group();
-  const L = 1.44;
-  const H = 0.097;
-  const D = 0.07;
-  const mat = new THREE.MeshStandardMaterial({
-    map: tex('viaduct.png', 3, 1),
-    alphaTest: 0.5,
-    side: THREE.DoubleSide,
-    roughness: 0.85,
-  });
-  const front = mesh(new THREE.PlaneGeometry(L, H), mat);
-  front.position.set(0, H / 2, 0);
-  group.add(front);
-  const back = mesh(new THREE.PlaneGeometry(L, H), mat);
-  back.position.set(0, H / 2, -D);
-  back.rotation.y = Math.PI;
-  group.add(back);
-  const deckY = H * 0.8;
-  const sand = std('#d6b98e', { roughness: 0.9 });
-  const deck = mesh(new THREE.BoxGeometry(L, 0.008, D), sand);
-  deck.position.set(0, deckY, -D / 2);
-  group.add(deck);
-  const ballast = mesh(new THREE.BoxGeometry(L, 0.003, D - 0.004), SNOW);
-  ballast.position.set(0, deckY + 0.0055, -D / 2);
-  group.add(ballast);
-  for (const sx of [-1, 1]) {
-    const end = mesh(new THREE.BoxGeometry(0.02, deckY, D), sand);
-    end.position.set((sx * (L - 0.02)) / 2, deckY / 2, -D / 2);
-    group.add(end);
+  const tile = viaductTile();
+  const deckY = VH * (1 - PARAPET);
+  const cream = std('#e6dbc1', { roughness: 0.9 });
+  const segment = (a: number, b: number): void => {
+    const L = b - a;
+    const map = tile.map.clone();
+    const em = tile.emissive.clone();
+    for (const t of [map, em]) {
+      t.repeat.set(L / (ARCH * 3), 1);
+      t.needsUpdate = true;
+    }
+    const mat = new THREE.MeshStandardMaterial({
+      map,
+      emissiveMap: em,
+      emissive: '#ffffff',
+      emissiveIntensity: 1.3,
+      alphaTest: 0.5,
+      side: THREE.DoubleSide,
+      roughness: 0.9,
+    });
+    for (const [z, ry] of [
+      [0, 0],
+      [-VD, Math.PI],
+    ] as const) {
+      const p = mesh(new THREE.PlaneGeometry(L, VH), mat);
+      p.position.set((a + b) / 2, VH / 2, z);
+      p.rotation.y = ry;
+      group.add(p);
+    }
+    const deck = mesh(new THREE.BoxGeometry(L, 0.008, VD), cream);
+    deck.position.set((a + b) / 2, deckY - 0.004, -VD / 2);
+    group.add(deck);
+    const snow = mesh(new THREE.BoxGeometry(L, 0.002, VD - 0.004), SNOW);
+    snow.position.set((a + b) / 2, deckY + 0.001, -VD / 2);
+    group.add(snow);
+    // piers between the faces, so the arches read as tunnels and not as cut-outs
+    for (let x = a; x <= b + 1e-6; x += ARCH) {
+      const pier = mesh(new THREE.BoxGeometry(0.016, deckY - 0.01, VD - 0.002), cream);
+      pier.position.set(x, (deckY - 0.01) / 2, -VD / 2);
+      group.add(pier);
+    }
+  };
+  segment(x0, g0);
+  segment(g1, x1);
+
+  // the white steel tied arch over the road
+  const white = std('#eef2f6', { roughness: 0.3, metalness: 0.35 });
+  const span = g1 - g0;
+  const sdeck = mesh(new THREE.BoxGeometry(span + 0.01, 0.01, VD), white);
+  sdeck.position.set((g0 + g1) / 2, deckY - 0.005, -VD / 2);
+  group.add(sdeck);
+  for (const z of [0.002, -VD - 0.002]) {
+    const arch = mesh(new THREE.TorusGeometry(span / 2 + 0.006, 0.0045, 8, 32, Math.PI), white);
+    arch.scale.set(1, 0.95, 1);
+    arch.position.set((g0 + g1) / 2, deckY, z);
+    group.add(arch);
+    for (let i = 1; i < 8; i++) {
+      const x = g0 - 0.006 + ((span + 0.012) * i) / 8;
+      const u = (x - (g0 + g1) / 2) / (span / 2 + 0.006);
+      const hgt = Math.sqrt(Math.max(0, 1 - u * u)) * (span / 2 + 0.006) * 0.95;
+      const hanger = mesh(new THREE.BoxGeometry(0.0012, hgt, 0.0012), white);
+      hanger.position.set(x, deckY + hgt / 2, z);
+      group.add(hanger);
+    }
   }
+
+  for (const dx of [-0.02, 0, 0.02]) {
+    const u = dx / (span / 2 + 0.006);
+    const y = deckY + Math.sqrt(1 - u * u) * (span / 2 + 0.006) * 0.95;
+    const brace = mesh(new THREE.BoxGeometry(0.003, 0.003, VD + 0.004), white);
+    brace.position.set((g0 + g1) / 2 + dx, y, -VD / 2);
+    group.add(brace);
+  }
+  // the road under the arch, out to the street behind
+  const road = mesh(new THREE.PlaneGeometry(span - 0.01, 0.2), std('#4a4d53', { roughness: 0.95 }));
+  road.rotation.x = -Math.PI / 2;
+  road.position.set((g0 + g1) / 2, 0.0015, -0.065);
+  group.add(road);
+
   const railMat = std('#4d535c', { metalness: 0.7, roughness: 0.35 });
   for (const dz of [-0.008, 0.008]) {
-    const rail = mesh(new THREE.BoxGeometry(L - 0.04, 0.003, 0.002), railMat);
-    rail.position.set(0, deckY + 0.008, -D / 2 + dz);
+    const rail = mesh(new THREE.BoxGeometry(x1 - x0 - 0.02, 0.003, 0.002), railMat);
+    rail.position.set((x0 + x1) / 2, deckY + 0.003, -VD / 2 + dz);
     group.add(rail);
   }
+
+  // fairy lights along the railing
+  const lights = ['#fff2c8', '#ffd27a', '#ffe9b0'].map(
+    (c) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 3 }),
+  );
+  const bulb = new THREE.SphereGeometry(0.0022, 6, 4);
+  let k = 0;
+  for (let x = x0 + 0.01; x < x1 - 0.01; x += 0.016) {
+    const b = new THREE.Mesh(bulb, lights[k++ % 3]!);
+    b.position.set(x, VH - 0.002 - 0.003 * Math.sin(((x - x0) / 0.016) * Math.PI) ** 2, 0.004);
+    group.add(b);
+  }
+
   // a regional train: red below, cream above
   const train = new THREE.Group();
   const p = tramTexture('#f2e7c9', '#c8202c', 'GORZÓW WLKP.');
@@ -200,12 +261,163 @@ export function viaduct(): Viaduct {
     l.position.set(sx * 0.125, 0.01, 0);
     train.add(l);
   }
-  train.position.set(0, deckY + 0.006, -D / 2);
+  train.position.set(0, deckY + 0.004, -VD / 2);
   group.add(train);
-  return { group, train };
+  return { group, train, lights };
 }
 
-/** Gorzów's modern trams are green and white. */
+// ---- the boulevard -----------------------------------------------------------------------------------------
+/** Red paving between the viaduct and the river, dusted with snow, with little conifers in planters. */
+export function boulevard(x0: number, x1: number): THREE.Group {
+  const g = new THREE.Group();
+  const verts: number[] = [];
+  const idx: number[] = [];
+  const steps = 80;
+  for (let i = 0; i <= steps; i++) {
+    const x = x0 + ((x1 - x0) * i) / steps;
+    const z1 = riverZ(x) - RIVER_W + 0.012;
+    verts.push(x, GROUND_Y + 0.0045, 0.004, x, GROUND_Y + 0.0045, z1);
+    if (i > 0) {
+      const a = (i - 1) * 2;
+      idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  const paving = new THREE.Mesh(geo, std('#d9a297', { roughness: 0.9 }));
+  paving.receiveShadow = true;
+  g.add(paving);
+  for (let x = x0 + 0.05; x < x1 - 0.03; x += 0.09) {
+    if (Math.abs(x - 0.06) < 0.07) continue;
+    const pot = mesh(new THREE.CylinderGeometry(0.008, 0.007, 0.008, 8), std('#8d8a86'));
+    const z = 0.02;
+    pot.position.set(x, GROUND_Y + 0.008, z);
+    g.add(pot);
+    const t = pine(0.04, Math.round(x * 1000));
+    t.position.set(x, GROUND_Y + 0.011, z);
+    g.add(t);
+  }
+  return g;
+}
+
+/** The barge with a green roof, moored at the boulevard and frozen into the ice. Runs along x. */
+export function barge(): THREE.Group {
+  const g = new THREE.Group();
+  const hull = mesh(new THREE.BoxGeometry(0.17, 0.016, 0.036), std('#1d3249', { roughness: 0.6 }));
+  hull.position.y = 0.004;
+  g.add(hull);
+  const bow = mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.016, 12, 1, false, 0, Math.PI), std('#1d3249', { roughness: 0.6 }));
+  bow.position.set(0.085, 0.004, 0);
+  g.add(bow);
+  const cabin = mesh(
+    new THREE.BoxGeometry(0.14, 0.018, 0.03),
+    painted({ w: 0.14, h: 0.018, wall: '#eef0ee', floors: 1, cols: 9, lit: 0.9, seed: 61 }),
+  );
+  cabin.position.y = 0.021;
+  g.add(cabin);
+  const roofGeo = new THREE.CylinderGeometry(0.019, 0.019, 0.144, 16, 1, false, -Math.PI / 2, Math.PI);
+  roofGeo.rotateZ(Math.PI / 2);
+  const roof = mesh(roofGeo, std('#1f9a7e', { roughness: 0.5 }));
+  roof.scale.set(1, 0.45, 1);
+  roof.position.y = 0.03;
+  g.add(roof);
+  const sn = mesh(roofGeo.clone(), SNOW);
+  sn.scale.set(0.98, 0.47, 0.6);
+  sn.position.y = 0.0305;
+  g.add(sn);
+  return g;
+}
+
+// ---- the Dominanta -----------------------------------------------------------------------------------------
+export interface Dominanta {
+  group: THREE.Group;
+  dome: THREE.Mesh;
+  glow: THREE.MeshStandardMaterial;
+}
+
+/** The roundabout across the river: a snowy mound, low concrete shells, blue steel legs and a golden dome. */
+export function dominanta(): Dominanta {
+  const group = new THREE.Group();
+  const road = mesh(new THREE.RingGeometry(0.085, 0.125, 64), std('#7b8088', { roughness: 0.95 }));
+  road.rotation.x = -Math.PI / 2;
+  road.position.y = 0.0025;
+  group.add(road);
+  const line = mesh(new THREE.RingGeometry(0.1035, 0.1065, 64), std('#f4f4f0'));
+  line.rotation.x = -Math.PI / 2;
+  line.position.y = 0.003;
+  group.add(line);
+  const kerb = mesh(new THREE.TorusGeometry(0.085, 0.003, 6, 64), std('#b8b4ac'));
+  kerb.rotation.x = -Math.PI / 2;
+  kerb.position.y = 0.003;
+  group.add(kerb);
+  const mound = mesh(new THREE.SphereGeometry(0.2, 48, 8, 0, Math.PI * 2, 0, 0.42), SNOW);
+  mound.position.y = -0.2 + 0.2 * (1 - Math.cos(0.42)) - 0.004;
+  group.add(mound);
+
+  const concrete = std('#a5a9ad', { roughness: 0.9, side: THREE.DoubleSide });
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    const vg = new THREE.CylinderGeometry(0.013, 0.013, 0.036, 14, 1, true, -Math.PI / 2, Math.PI);
+    vg.rotateX(-Math.PI / 2);
+    const v = mesh(vg, concrete);
+    v.rotation.y = -a + Math.PI / 2;
+    v.position.set(Math.cos(a) * 0.05, 0.008, Math.sin(a) * 0.05);
+    group.add(v);
+    const cap = mesh(new THREE.CylinderGeometry(0.0135, 0.0135, 0.036, 14, 1, true, -Math.PI / 4, Math.PI / 2).rotateX(-Math.PI / 2), SNOW);
+    cap.rotation.copy(v.rotation);
+    cap.position.copy(v.position);
+    group.add(cap);
+  }
+
+  const blue = std('#2f62c4', { metalness: 0.45, roughness: 0.4 });
+  const top = 0.072;
+  for (let i = 0; i < 6; i++) {
+    for (const twist of [1, -1]) {
+      const a = (i / 6) * Math.PI * 2;
+      const pts = [
+        new THREE.Vector3(Math.cos(a) * 0.048, 0.012, Math.sin(a) * 0.048),
+        new THREE.Vector3(Math.cos(a + twist * 0.45) * 0.044, 0.035, Math.sin(a + twist * 0.45) * 0.044),
+        new THREE.Vector3(Math.cos(a + twist * 0.85) * 0.032, 0.055, Math.sin(a + twist * 0.85) * 0.032),
+        new THREE.Vector3(Math.cos(a + twist * 1.1) * 0.02, top, Math.sin(a + twist * 1.1) * 0.02),
+      ];
+      const leg = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 20, twist > 0 ? 0.0026 : 0.0016, 6), blue);
+      group.add(leg);
+    }
+  }
+  const column = mesh(new THREE.CylinderGeometry(0.004, 0.006, top, 8), blue);
+  column.position.y = top / 2;
+  group.add(column);
+  const ring = mesh(new THREE.TorusGeometry(0.021, 0.0025, 6, 24), blue);
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = top;
+  group.add(ring);
+
+  const glow = new THREE.MeshStandardMaterial({
+    color: '#e8b648',
+    metalness: 0.9,
+    roughness: 0.3,
+    emissive: '#ffb030',
+    emissiveIntensity: 0.6,
+    flatShading: true,
+  });
+  const domeGeo = new THREE.IcosahedronGeometry(0.026, 2);
+  const dome = mesh(domeGeo, glow);
+  dome.scale.set(1, 1.12, 1);
+  dome.position.y = top + 0.026;
+  group.add(dome);
+  const wire = new THREE.LineSegments(new THREE.EdgesGeometry(domeGeo, 1), new THREE.LineBasicMaterial({ color: '#7a5510' }));
+  wire.scale.copy(dome.scale).multiplyScalar(1.004);
+  wire.position.copy(dome.position);
+  group.add(wire);
+  const sn = mesh(new THREE.SphereGeometry(0.0265, 16, 6, 0, Math.PI * 2, 0, 0.6), SNOW);
+  sn.scale.copy(dome.scale);
+  sn.position.copy(dome.position);
+  group.add(sn);
+  return { group, dome, glow };
+}
+
 export function tram(): THREE.Group {
   const g = new THREE.Group();
   const p = tramTexture('#eef1ee', '#6fb52c', '  GORZÓW  ', '#3f7d14');
@@ -288,7 +500,7 @@ export function oldBridge(x: number, z0: number, z1: number): THREE.Group {
   const len = z1 - z0;
   const zc = (z0 + z1) / 2;
   const deckY = GROUND_Y + 0.014;
-  const red = std('#b8322d', { roughness: 0.55, metalness: 0.3 });
+  const red = std('#93283a', { roughness: 0.55, metalness: 0.3 });
   const deck = mesh(new THREE.BoxGeometry(0.09, 0.01, len), std('#8a8f96'));
   deck.position.set(x, deckY, zc);
   g.add(deck);
@@ -330,52 +542,3 @@ export function oldBridge(x: number, z0: number, z1: number): THREE.Group {
   return g;
 }
 
-function glassTexture(): { map: THREE.CanvasTexture; emissive: THREE.CanvasTexture } {
-  const make = (glow: boolean): THREE.CanvasTexture => {
-    const cv = document.createElement('canvas');
-    cv.width = 1024;
-    cv.height = 128;
-    const c = cv.getContext('2d');
-    if (c === null) throw new Error('No 2D canvas');
-    c.fillStyle = glow ? '#000' : '#ece7dc';
-    c.fillRect(0, 0, 1024, 128);
-    const g = c.createLinearGradient(0, 20, 0, 118);
-    g.addColorStop(0, '#e0913a');
-    g.addColorStop(1, '#8a4318');
-    c.fillStyle = g;
-    c.fillRect(0, 22, 1024, 96);
-    c.fillStyle = glow ? '#000' : '#f4f1ea';
-    for (let x = 0; x < 1024; x += 24) c.fillRect(x, 22, 3, 96);
-    c.fillRect(0, 66, 1024, 4);
-    const t = new THREE.CanvasTexture(cv);
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 8;
-    return t;
-  };
-  return { map: make(false), emissive: make(true) };
-}
-
-/** Filharmonia Gorzowska: a curved glass front under a flat white roof. */
-export function filharmonia(): THREE.Group {
-  const g = new THREE.Group();
-  const R = 0.09;
-  const H = 0.07;
-  const gt = glassTexture();
-  const glass = new THREE.MeshStandardMaterial({ map: gt.map, emissiveMap: gt.emissive, emissive: '#fff', emissiveIntensity: 0.55, roughness: 0.25 });
-  const drum = mesh(new THREE.CylinderGeometry(R, R, H, 48, 1, true, -Math.PI / 2, Math.PI), glass);
-  drum.position.y = H / 2;
-  g.add(drum);
-  const roof = mesh(new THREE.CylinderGeometry(R + 0.008, R + 0.008, 0.008, 48, 1, false, -Math.PI / 2, Math.PI), std('#f2efe8'));
-  roof.position.y = H + 0.004;
-  g.add(roof);
-  const sn = mesh(new THREE.CylinderGeometry(R + 0.004, R + 0.004, 0.003, 48, 1, false, -Math.PI / 2, Math.PI), SNOW);
-  sn.position.y = H + 0.0095;
-  g.add(sn);
-  const hall = mesh(new THREE.BoxGeometry(R * 2 + 0.016, H + 0.03, 0.08), std('#e6e0d4'));
-  hall.position.set(0, (H + 0.03) / 2, -0.04);
-  g.add(hall);
-  const hallSnow = mesh(new THREE.BoxGeometry(R * 2 + 0.02, 0.004, 0.084), SNOW);
-  hallSnow.position.set(0, H + 0.032, -0.04);
-  g.add(hallSnow);
-  return g;
-}
