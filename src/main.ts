@@ -27,7 +27,7 @@ renderer.toneMappingExposure = 0.95;
 app.append(renderer.domElement);
 
 const scene = new THREE.Scene();
-const bg = backgroundTexture();
+const bg = backgroundTexture(`${import.meta.env.BASE_URL}textures/panorama.jpg`);
 scene.background = bg;
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;

@@ -213,19 +213,19 @@ export function facade(o: FacadeOptions): Painted {
   return { map: toTexture(cv), emissive: toTexture(ev) };
 }
 
-/** Cream and red tram, windows lit from inside. */
-export function tramTexture(): Painted {
+/** A tram or train body, windows lit from inside. */
+export function tramTexture(top = '#f2e7c9', bottom = '#c42a33', sign = '1  WIEPRZYCE', stripe = '#7d1520'): Painted {
   const W = 512;
   const H = 128;
   const [cv, c] = canvas(W, H);
   const [ev, e] = canvas(W, H);
   e.fillStyle = '#000';
   e.fillRect(0, 0, W, H);
-  c.fillStyle = '#c42a33';
+  c.fillStyle = bottom;
   c.fillRect(0, 0, W, H);
-  c.fillStyle = '#f2e7c9';
+  c.fillStyle = top;
   c.fillRect(0, H * 0.12, W, H * 0.52);
-  c.fillStyle = '#7d1520';
+  c.fillStyle = stripe;
   c.fillRect(0, H * 0.7, W, 4);
   const n = 9;
   for (let i = 0; i < n; i++) {
@@ -244,11 +244,11 @@ export function tramTexture(): Painted {
   c.fillStyle = '#ffb000';
   c.font = 'bold 11px sans-serif';
   c.textAlign = 'center';
-  c.fillText('1  WIEPRZYCE', W / 2, H * 0.04 + 10);
+  c.fillText(sign, W / 2, H * 0.04 + 10);
   e.fillStyle = '#ffb000';
   e.font = c.font;
   e.textAlign = 'center';
-  e.fillText('1  WIEPRZYCE', W / 2, H * 0.04 + 10);
+  e.fillText(sign, W / 2, H * 0.04 + 10);
   return { map: toTexture(cv), emissive: toTexture(ev) };
 }
 
@@ -345,46 +345,72 @@ export function plaqueTexture(): THREE.CanvasTexture {
   return toTexture(cv);
 }
 
-export function backgroundTexture(): THREE.CanvasTexture {
+/**
+ * The room behind the globe: the illustrated Gorzów panorama, out of focus, with fairy-light bokeh and a table.
+ * Paints a plain gradient at once and the panorama when it has loaded.
+ */
+export function backgroundTexture(panoramaUrl: string): THREE.CanvasTexture {
   const W = 1600;
   const H = 1000;
   const [cv, c] = canvas(W, H);
-  const g = c.createRadialGradient(W * 0.5, H * 0.42, 50, W * 0.5, H * 0.5, W * 0.75);
-  g.addColorStop(0, '#2d2346');
-  g.addColorStop(0.45, '#160f26');
-  g.addColorStop(1, '#06050b');
-  c.fillStyle = g;
-  c.fillRect(0, 0, W, H);
-  const r = rng(11);
-  const cols = ['255,190,90', '255,120,100', '255,220,140', '150,200,255', '255,170,60'];
-  c.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 70; i++) {
-    const x = r() * W;
-    const y = r() * H * 0.8;
-    // keep the centre calmer, where the globe sits
-    const dx = (x - W / 2) / W;
-    const calm = Math.abs(dx) < 0.18 ? 0.35 : 1;
-    const rad = 14 + r() * 70;
-    const col = pick(r, cols);
-    const a = (0.05 + r() * 0.16) * calm;
-    const rg = c.createRadialGradient(x, y, rad * 0.55, x, y, rad);
-    rg.addColorStop(0, `rgba(${col},${a})`);
-    rg.addColorStop(0.85, `rgba(${col},${a * 0.8})`);
-    rg.addColorStop(1, `rgba(${col},0)`);
-    c.fillStyle = rg;
-    c.beginPath();
-    c.arc(x, y, rad, 0, Math.PI * 2);
-    c.fill();
-  }
-  c.globalCompositeOperation = 'source-over';
-  // a table, softly lit from above
-  const tg = c.createLinearGradient(0, H * 0.78, 0, H);
-  tg.addColorStop(0, 'rgba(70,40,25,0)');
-  tg.addColorStop(0.15, 'rgba(70,40,25,0.55)');
-  tg.addColorStop(1, 'rgba(25,14,9,0.95)');
-  c.fillStyle = tg;
-  c.fillRect(0, H * 0.78, W, H * 0.22);
-  return toTexture(cv);
+  const tex = toTexture(cv);
+  const paint = (photo?: HTMLImageElement): void => {
+    const g = c.createRadialGradient(W * 0.5, H * 0.42, 50, W * 0.5, H * 0.5, W * 0.75);
+    g.addColorStop(0, '#2d2346');
+    g.addColorStop(0.45, '#160f26');
+    g.addColorStop(1, '#06050b');
+    c.fillStyle = g;
+    c.fillRect(0, 0, W, H);
+    if (photo) {
+      const s = (H * 0.92) / photo.height;
+      const pw = photo.width * s;
+      c.save();
+      c.filter = 'blur(9px) saturate(1.1)';
+      c.drawImage(photo, -pw * 0.17, -H * 0.02, pw, H * 0.92);
+      c.restore();
+      c.fillStyle = 'rgba(12,8,26,0.5)';
+      c.fillRect(0, 0, W, H);
+      const v = c.createRadialGradient(W * 0.5, H * 0.45, H * 0.2, W * 0.5, H * 0.5, W * 0.7);
+      v.addColorStop(0, 'rgba(6,5,12,0)');
+      v.addColorStop(1, 'rgba(6,5,12,0.75)');
+      c.fillStyle = v;
+      c.fillRect(0, 0, W, H);
+    }
+    const r = rng(11);
+    const cols = ['255,190,90', '255,120,100', '255,220,140', '150,200,255', '255,170,60'];
+    c.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 46; i++) {
+      const x = r() * W;
+      const y = r() * H * 0.8;
+      const dx = (x - W / 2) / W;
+      const calm = Math.abs(dx) < 0.18 ? 0.35 : 1;
+      const rad = 14 + r() * 60;
+      const col = pick(r, cols);
+      const a = (0.04 + r() * 0.12) * calm;
+      const rg = c.createRadialGradient(x, y, rad * 0.55, x, y, rad);
+      rg.addColorStop(0, `rgba(${col},${a})`);
+      rg.addColorStop(0.85, `rgba(${col},${a * 0.8})`);
+      rg.addColorStop(1, `rgba(${col},0)`);
+      c.fillStyle = rg;
+      c.beginPath();
+      c.arc(x, y, rad, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.globalCompositeOperation = 'source-over';
+    // a table, softly lit from above
+    const tg = c.createLinearGradient(0, H * 0.78, 0, H);
+    tg.addColorStop(0, 'rgba(70,40,25,0)');
+    tg.addColorStop(0.15, 'rgba(70,40,25,0.7)');
+    tg.addColorStop(1, 'rgba(25,14,9,0.97)');
+    c.fillStyle = tg;
+    c.fillRect(0, H * 0.78, W, H * 0.22);
+    tex.needsUpdate = true;
+  };
+  paint();
+  const img = new Image();
+  img.onload = () => paint(img);
+  img.src = panoramaUrl;
+  return tex;
 }
 
 export function blobTexture(): THREE.CanvasTexture {
