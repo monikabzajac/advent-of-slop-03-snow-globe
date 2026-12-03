@@ -1,16 +1,16 @@
 // Gorzów in a snow globe, painted: the same miniature, cel-shaded and run through a Kuwahara filter with ink
-// lines, under a dusk sky with towering clouds, in glass drawn the anime way.
+// lines, on a winter night under the northern lights, in glass drawn the anime way.
 import '@fontsource-variable/fraunces/full.css';
 import '@fontsource-variable/fraunces/full-italic.css';
 import './style.css';
 import * as THREE from 'three';
 import { buildCity } from '../city';
-import { assetRoot } from '../landmarks';
 import { buildBase } from '../globe';
 import { Magic } from '../magic';
 import { Snow } from '../snow';
 import { buildTerrain } from '../terrain';
-import { animeGlass, enamelPlaque, honeyWood, skyTexture } from './art';
+import { animeGlass, enamelPlaque, honeyWood, winterNightTexture } from './art';
+import { OuterSnow } from './outer-snow';
 import { cathedral } from './cathedral';
 import { Painter } from './paint';
 import { gradientMap, toonify } from './toon';
@@ -31,17 +31,16 @@ renderer.toneMapping = THREE.NoToneMapping;
 app.append(renderer.domElement);
 
 const scene = new THREE.Scene();
-assetRoot.value = '../';
-const bg = skyTexture();
+const bg = winterNightTexture();
 scene.background = bg;
 
 const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
 
 // --- lights ---------------------------------------------------------------------------------------------
-// low golden sun from the right, lavender sky light, a pink bounce from behind
-scene.add(new THREE.HemisphereLight('#bcd2ff', '#8a78b0', 1.25));
-const key = new THREE.DirectionalLight('#ffd9a8', 2.1);
-key.position.set(2.6, 2.4, 2.2);
+// silver moonlight from the right, blue night sky light, a warm glow from the town on the left
+scene.add(new THREE.HemisphereLight('#aebcff', '#6a5a9e', 1.2));
+const key = new THREE.DirectionalLight('#dfe8ff', 1.75);
+key.position.set(2.6, 2.8, 1.8);
 key.castShadow = true;
 key.shadow.mapSize.set(2048, 2048);
 key.shadow.camera.left = -1.2;
@@ -53,7 +52,7 @@ key.shadow.camera.far = 8;
 key.shadow.bias = -0.0004;
 key.shadow.normalBias = 0.004;
 scene.add(key);
-const rim = new THREE.DirectionalLight('#ffb0c4', 0.9);
+const rim = new THREE.DirectionalLight('#ffb27a', 0.75);
 rim.position.set(-2.5, 1.6, -2.5);
 scene.add(rim);
 
@@ -82,6 +81,10 @@ const glass = animeGlass();
 glass.layers.set(1);
 globe.add(glass);
 
+const outer = new OuterSnow();
+outer.points.layers.set(1);
+scene.add(outer.points);
+
 const painter = new Painter();
 
 function resize(): void {
@@ -99,6 +102,7 @@ function resize(): void {
   const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   snow.setScale((h * renderer.getPixelRatio()) / (2 * tan));
   magic.setScale((h * renderer.getPixelRatio()) / (2 * tan));
+  outer.setScale((h * renderer.getPixelRatio()) / (2 * tan));
 }
 window.addEventListener('resize', resize);
 resize();
@@ -235,6 +239,7 @@ function step(dt: number): void {
     magic.emit(domePos, 5, up.set(0, 0.12, 0), 0.08, 3.2);
   }
   magic.update(dt, t);
+  outer.update(t);
 }
 
 function frame(): void {

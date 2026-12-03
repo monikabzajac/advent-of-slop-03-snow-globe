@@ -13,7 +13,15 @@ function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContex
 }
 
 /** A towering cumulus: lavender shadow body, lit layers heaped towards the sun (right), a warm rim underneath. */
-function cumulus(c: CanvasRenderingContext2D, cx: number, cy: number, s: number, seed: number): void {
+interface CloudPalette {
+  body: string;
+  lit: [string, string, string];
+  under: string;
+}
+const DUSK: CloudPalette = { body: '#a9a3cd', lit: ['#d8cde6', '#f3e8ef', '#fff8ef'], under: '250,190,170' };
+const MOONLIT: CloudPalette = { body: '#3d4a8c', lit: ['#5f6fb0', '#8f9fd6', '#d6e0ff'], under: '190,140,220' };
+
+function cumulus(c: CanvasRenderingContext2D, cx: number, cy: number, s: number, seed: number, pal: CloudPalette = DUSK): void {
   const r = rng(seed);
   const puffs: [number, number, number][] = [];
   const n = 26;
@@ -36,7 +44,7 @@ function cumulus(c: CanvasRenderingContext2D, cx: number, cy: number, s: number,
   c.beginPath();
   c.rect(0, 0, c.canvas.width, base);
   c.clip();
-  c.fillStyle = '#a9a3cd';
+  c.fillStyle = pal.body;
   c.fill(body);
   c.clip(body);
   const layer = (col: string, dx: number, dy: number, k: number): void => {
@@ -48,13 +56,13 @@ function cumulus(c: CanvasRenderingContext2D, cx: number, cy: number, s: number,
     }
     c.fill();
   };
-  layer('#d8cde6', 0.14, -0.2, 0.86);
-  layer('#f3e8ef', 0.24, -0.32, 0.66);
-  layer('#fff8ef', 0.32, -0.42, 0.42);
+  layer(pal.lit[0], 0.14, -0.2, 0.86);
+  layer(pal.lit[1], 0.24, -0.32, 0.66);
+  layer(pal.lit[2], 0.32, -0.42, 0.42);
   // warm light bouncing off the bottom
   const g = c.createLinearGradient(0, base - 70 * s, 0, base);
-  g.addColorStop(0, 'rgba(250,190,170,0)');
-  g.addColorStop(1, 'rgba(250,190,170,0.55)');
+  g.addColorStop(0, `rgba(${pal.under},0)`);
+  g.addColorStop(1, `rgba(${pal.under},0.55)`);
   c.fillStyle = g;
   c.fillRect(0, base - 70 * s, c.canvas.width, 70 * s);
   c.restore();
@@ -101,6 +109,210 @@ function ridge(c: CanvasRenderingContext2D, W: number, y0: number, amp: number, 
     c.lineTo(tx + w * 0.2, y - h * 0.6);
     c.fill();
   }
+}
+
+/** A four-pointed twinkle, the way stars are drawn in animation. */
+function sparkle(c: CanvasRenderingContext2D, x: number, y: number, s: number, a: number): void {
+  c.save();
+  c.translate(x, y);
+  c.fillStyle = `rgba(255,252,235,${a})`;
+  c.beginPath();
+  for (let i = 0; i < 4; i++) {
+    const t = (i / 4) * Math.PI * 2;
+    c.lineTo(Math.cos(t) * s, Math.sin(t) * s);
+    c.lineTo(Math.cos(t + Math.PI / 4) * s * 0.18, Math.sin(t + Math.PI / 4) * s * 0.18);
+  }
+  c.fill();
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, s * 0.9);
+  g.addColorStop(0, `rgba(255,250,220,${a * 0.6})`);
+  g.addColorStop(1, 'rgba(255,250,220,0)');
+  c.fillStyle = g;
+  c.fillRect(-s, -s, s * 2, s * 2);
+  c.restore();
+}
+
+/** One curtain of the northern lights: soft vertical rays hanging from a wavy line. */
+function aurora(c: CanvasRenderingContext2D, W: number, y0: number, amp: number, len: number, hue: [string, string], seed: number): void {
+  const r = rng(seed);
+  const ph = r() * 10;
+  // draw the rays sharp on a helper canvas, then blur the whole curtain once (a blur per ray is very slow)
+  const [hv, h] = canvas(c.canvas.width, c.canvas.height);
+  for (let x = -40; x < W + 40; x += 5) {
+    const y = y0 + Math.sin(x * 0.0024 + ph) * amp + Math.sin(x * 0.0071 + ph * 3) * amp * 0.3;
+    const l = len * (0.55 + 0.45 * Math.sin(x * 0.013 + ph * 2) * Math.sin(x * 0.0031 + ph)) * (0.7 + r() * 0.3);
+    const a = 0.13 + 0.16 * Math.max(0, Math.sin(x * 0.004 + ph * 1.7));
+    const g = c.createLinearGradient(0, y - l * 0.15, 0, y + l);
+    g.addColorStop(0, `rgba(${hue[1]},0)`);
+    g.addColorStop(0.12, `rgba(${hue[0]},${a * 1.6})`);
+    g.addColorStop(0.45, `rgba(${hue[0]},${a})`);
+    g.addColorStop(1, `rgba(${hue[1]},0)`);
+    h.fillStyle = g;
+    h.fillRect(x, y - l * 0.15, 6, l * 1.15);
+  }
+  c.save();
+  c.globalCompositeOperation = 'lighter';
+  c.filter = 'blur(6px)';
+  c.drawImage(hv, 0, 0);
+  c.restore();
+}
+
+/** A snowy ridge with pines heavy with snow and, here and there, a cottage with a lit window. */
+function winterRidge(c: CanvasRenderingContext2D, W: number, y0: number, amp: number, snow: string, shade: string, pineCol: string, k: number, seed: number, cottages: number): void {
+  const r = rng(seed);
+  const ph = r() * 10;
+  const yAt = (x: number): number => y0 - Math.sin(x * 0.0019 + ph) * amp - Math.sin(x * 0.0053 + ph * 2) * amp * 0.35;
+  const H = c.canvas.height;
+  // the snowy slope, with a cool shadow down one side of each swell
+  c.fillStyle = snow;
+  c.beginPath();
+  c.moveTo(-20, H);
+  for (let x = -20; x <= W + 20; x += 12) c.lineTo(x, yAt(x));
+  c.lineTo(W + 20, H);
+  c.fill();
+  c.save();
+  c.clip();
+  c.fillStyle = shade;
+  for (let x = -20; x <= W + 20; x += 12) {
+    const slope = yAt(x + 6) - yAt(x - 6);
+    if (slope > 0) c.fillRect(x, yAt(x), 12, 40 * k + slope * 6);
+  }
+  c.restore();
+  // cottages
+  for (let i = 0; i < cottages; i++) {
+    const x = W * (0.08 + r() * 0.84);
+    const y = yAt(x) + 4;
+    const w = (26 + r() * 12) * k;
+    const h = w * 0.7;
+    c.fillStyle = '#3a3566';
+    c.fillRect(x - w / 2, y - h, w, h);
+    c.fillStyle = '#f4f6ff';
+    c.beginPath();
+    c.moveTo(x - w * 0.66, y - h + 2);
+    c.lineTo(x, y - h - w * 0.55);
+    c.lineTo(x + w * 0.66, y - h + 2);
+    c.fill();
+    const glow = c.createRadialGradient(x, y - h * 0.45, 0, x, y - h * 0.45, w * 1.4);
+    glow.addColorStop(0, 'rgba(255,200,110,0.5)');
+    glow.addColorStop(1, 'rgba(255,200,110,0)');
+    c.fillStyle = glow;
+    c.fillRect(x - w * 1.5, y - h * 2, w * 3, h * 3);
+    c.fillStyle = '#ffd27a';
+    c.fillRect(x - w * 0.22, y - h * 0.65, w * 0.18, h * 0.3);
+    c.fillRect(x + w * 0.06, y - h * 0.65, w * 0.18, h * 0.3);
+    // chimney smoke
+    c.strokeStyle = 'rgba(210,215,245,0.35)';
+    c.lineWidth = 3 * k;
+    c.beginPath();
+    c.moveTo(x + w * 0.25, y - h - w * 0.3);
+    c.bezierCurveTo(x + w * 0.1, y - h - w, x + w * 0.6, y - h - w * 1.4, x + w * 0.3, y - h - w * 2.2);
+    c.stroke();
+  }
+  // pines, heavy with snow
+  for (let x = -20; x <= W + 20; x += 18 * k) {
+    if (r() < 0.45) continue;
+    const ph2 = r();
+    const h = (30 + ph2 * 44) * k;
+    const w = h * 0.36;
+    const tx = x + (r() - 0.5) * 12 * k;
+    const ty = yAt(tx) + 6 * k;
+    for (let t = 0; t < 3; t++) {
+      const ww = w * (1 - t * 0.27);
+      const yy = ty - t * h * 0.28;
+      const hh = h * 0.5;
+      c.fillStyle = pineCol;
+      c.beginPath();
+      c.moveTo(tx - ww, yy);
+      c.lineTo(tx, yy - hh);
+      c.lineTo(tx + ww, yy);
+      c.fill();
+      c.fillStyle = snow;
+      c.beginPath();
+      c.moveTo(tx - ww * 0.92, yy - 1);
+      c.quadraticCurveTo(tx - ww * 0.3, yy - hh * 0.35, tx, yy - hh);
+      c.quadraticCurveTo(tx - ww * 0.05, yy - hh * 0.45, tx + ww * 0.2, yy - hh * 0.3);
+      c.quadraticCurveTo(tx - ww * 0.3, yy - hh * 0.15, tx - ww * 0.92, yy - 1);
+      c.fill();
+    }
+  }
+}
+
+/** A winter night: deep blue sky, a big moon, the northern lights, moonlit clouds, snowy hills with cottages, and a snowbank in front for the globe to sit in. */
+export function winterNightTexture(): THREE.CanvasTexture {
+  const W = 2048;
+  const H = 1280;
+  const [cv, c] = canvas(W, H);
+  const g = c.createLinearGradient(0, 0, 0, H * 0.8);
+  g.addColorStop(0, '#0f1440');
+  g.addColorStop(0.35, '#22307a');
+  g.addColorStop(0.68, '#4a5fb0');
+  g.addColorStop(0.88, '#8c8fd2');
+  g.addColorStop(1, '#c7a9df');
+  c.fillStyle = g;
+  c.fillRect(0, 0, W, H);
+  const r = rng(33);
+  // stars, some of them drawn as twinkles
+  for (let i = 0; i < 420; i++) {
+    const y = r() * H * 0.62;
+    const a = (1 - y / (H * 0.62)) * (0.25 + r() * 0.75);
+    const s = 0.8 + r() * 2;
+    c.fillStyle = `rgba(255,255,245,${a})`;
+    c.beginPath();
+    c.arc(r() * W, y, s, 0, Math.PI * 2);
+    c.fill();
+  }
+  for (let i = 0; i < 26; i++) sparkle(c, r() * W, r() * H * 0.5, 7 + r() * 14, 0.55 + r() * 0.4);
+  // northern lights
+  aurora(c, W, H * 0.16, 70, 320, ['120,255,190', '80,200,255'], 4);
+  aurora(c, W, H * 0.24, 50, 240, ['150,120,255', '255,140,220'], 9);
+  aurora(c, W, H * 0.1, 40, 200, ['90,240,210', '120,160,255'], 15);
+  // the moon, with a halo
+  const mx = W * 0.8;
+  const my = H * 0.2;
+  const halo = c.createRadialGradient(mx, my, 40, mx, my, 360);
+  halo.addColorStop(0, 'rgba(235,240,255,0.55)');
+  halo.addColorStop(0.3, 'rgba(190,200,255,0.18)');
+  halo.addColorStop(1, 'rgba(190,200,255,0)');
+  c.fillStyle = halo;
+  c.fillRect(0, 0, W, H);
+  c.fillStyle = '#fff8e2';
+  c.beginPath();
+  c.arc(mx, my, 62, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = 'rgba(220,210,190,0.45)';
+  for (const [dx, dy, rr] of [
+    [-18, -12, 14],
+    [16, 10, 10],
+    [-4, 24, 8],
+    [22, -20, 6],
+  ] as const) {
+    c.beginPath();
+    c.arc(mx + dx, my + dy, rr, 0, Math.PI * 2);
+    c.fill();
+  }
+  // moonlit clouds low over the hills
+  c.filter = 'blur(1.2px)';
+  cumulus(c, W * 0.12, H * 0.66, 0.9, 3, MOONLIT);
+  cumulus(c, W * 0.9, H * 0.64, 0.75, 8, MOONLIT);
+  cumulus(c, W * 0.55, H * 0.7, 0.45, 5, MOONLIT);
+  c.filter = 'none';
+  // hills, far to near
+  winterRidge(c, W, H * 0.7, 30, '#b9c3ee', '#9aa4dc', '#4a5596', 0.6, 2, 3);
+  winterRidge(c, W, H * 0.75, 22, '#d6defa', '#a9b3e6', '#34407e', 0.85, 4, 2);
+  winterRidge(c, W, H * 0.8, 14, '#eef2ff', '#b8c1ee', '#24305f', 1.1, 6, 0);
+  // the snowbank in front, with glittering crystals
+  const sg = c.createLinearGradient(0, H * 0.8, 0, H);
+  sg.addColorStop(0, '#eef2ff');
+  sg.addColorStop(0.3, '#cfd7fa');
+  sg.addColorStop(1, '#8e98d6');
+  c.fillStyle = sg;
+  c.beginPath();
+  c.moveTo(0, H * 0.83);
+  c.bezierCurveTo(W * 0.3, H * 0.8, W * 0.7, H * 0.85, W, H * 0.82);
+  c.lineTo(W, H);
+  c.lineTo(0, H);
+  c.fill();
+  for (let i = 0; i < 90; i++) sparkle(c, r() * W, H * (0.84 + r() * 0.16), 3 + r() * 7, 0.5 + r() * 0.5);
+  return toTexture(cv);
 }
 
 /** Dusk over snowy hills, towering clouds caught by the low sun, a wooden table in front. */

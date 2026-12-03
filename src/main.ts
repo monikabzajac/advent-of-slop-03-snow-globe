@@ -10,6 +10,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildCity } from './city';
 import { buildBase, buildGlass } from './globe';
+import { assetRoot } from './landmarks';
 import { Magic } from './magic';
 import { Snow } from './snow';
 import { buildTerrain } from './terrain';
@@ -31,7 +32,9 @@ renderer.toneMappingExposure = 0.95;
 app.append(renderer.domElement);
 
 const scene = new THREE.Scene();
-const bg = backgroundTexture(`${import.meta.env.BASE_URL}textures/panorama.jpg`);
+// this page lives one folder down, in classic/
+assetRoot.value = '../';
+const bg = backgroundTexture('../textures/panorama.jpg');
 scene.background = bg;
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
