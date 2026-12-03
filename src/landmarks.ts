@@ -6,9 +6,12 @@ import { lamp, mesh, painted, pine, SNOW, std } from './parts';
 import { GROUND_Y, RIVER_W, riverZ } from './terrain';
 import { tramTexture } from './textures';
 
+/** Where public/ is, relative to the page: './' at the root, '../' on a page one folder down. */
+export const assetRoot = { value: import.meta.env.BASE_URL };
+
 const loader = new THREE.TextureLoader();
 function tex(name: string, rx = 1, ry = 1): THREE.Texture {
-  const t = loader.load(`${import.meta.env.BASE_URL}textures/${name}`);
+  const t = loader.load(`${assetRoot.value}textures/${name}`);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
   t.wrapS = THREE.RepeatWrapping;

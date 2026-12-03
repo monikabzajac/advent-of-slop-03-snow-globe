@@ -5,6 +5,7 @@ import '@fontsource-variable/fraunces/full-italic.css';
 import './style.css';
 import * as THREE from 'three';
 import { buildCity } from '../city';
+import { assetRoot } from '../landmarks';
 import { buildBase } from '../globe';
 import { Magic } from '../magic';
 import { Snow } from '../snow';
@@ -30,6 +31,7 @@ renderer.toneMapping = THREE.NoToneMapping;
 app.append(renderer.domElement);
 
 const scene = new THREE.Scene();
+assetRoot.value = '../';
 const bg = skyTexture();
 scene.background = bg;
 
